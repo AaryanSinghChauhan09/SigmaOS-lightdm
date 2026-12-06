@@ -1,0 +1,26 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
+[component]
+name = "sigmaos-lightdm"
+kind = "system_tool"
+version = "0.1.0"
+format = "bash"
+id = "sigmaos-lightdm"
+license = "GPL-3.0-or-later"
+description = "LightDM control — status/config/sessions/greeter/restart."
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
+
+[contract]
+provides = ["desktop"]
+depends_on = []
+
+[maturity]
+status = "Stable"
+test_evidence = "bash -n clean"
+next_milestone = ""

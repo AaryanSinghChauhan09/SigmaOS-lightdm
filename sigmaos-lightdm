@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# sigmaos-lightdm — LightDM display manager control for SigmaOS.
+# Status, config inspection, and session management.
+# Inspired by `lightdm --show-config`, `dm-tool`, and GNOME Display settings.
+#
+# Commands:
+#   sigmaos-lightdm status          DM state + sessions + seats
+#   sigmaos-lightdm config          Show lightdm.conf effective config
+#   sigmaos-lightdm sessions        List desktop sessions (.desktop files)
+#   sigmaos-lightdm greeter [CMD]   Switch greeter command (config edit)
+#   sigmaos-lightdm restart         Restart lightdm (sudo)
+#   -h, --help                      Show this help
+#
+# Exit code: 0 ok, 1 usage, 2 lightdm missing.
+
+set -u
+PROG="sigmaos-lightdm"
+DMTOOL="${SIGMAOS_DMTOOL:-dm-tool}"
+LIGHTDM="${SIGMAOS_LIGHTDM:-lightdm}"
+SYSTEMCTL="${SIGMAOS_SYSTEMCTL:-systemctl}"
+SUDO="${SIGMAOS_SUDO:-sudo}"
+CONF="${SIGMAOS_LIGHTDM_CONF:-/etc/lightdm/lightdm.conf}"
+SESSIONS_DIR="${SIGMAOS_DM_SESSIONS:-/usr/share/xsessions}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command>
+
+  status          DM state, seats, sessions
+  config          Show lightdm.conf
+  sessions        List .desktop sessions
+  greeter CMD     Show/set greeter command
+  restart         Restart lightdm service (sudo)
+  -h, --help      Show this help
+EOF
+}
+
+have_lightdm() {
+    command -v "$LIGHTDM" >/dev/null 2>&1 || \
+    command -v "$DMTOOL" >/dev/null 2>&1 || \
+    [[ -f "$CONF" ]] || {
+        echo "$PROG: lightdm not found on this system" >&2; return 2; }
+}
+
+cmd_status() {
+    have_lightdm || return 2
+    echo "Service: $($SYSTEMCTL is-active lightdm 2>/dev/null || echo unknown)"
+    echo "Enabled: $($SYSTEMCTL is-enabled lightdm 2>/dev/null || echo unknown)"
+    if command -v "$DMTOOL" >/dev/null 2>&1; then
+        echo
+        echo "== Seats =="
+        "$DMTOOL" seat-list 2>/dev/null || true
+        echo
+        echo "== Sessions =="
+        "$DMTOOL" list-sessions 2>/dev/null || true
+    fi
+    [[ -f "$CONF" ]] && { echo; echo "== Config =="; grep -vE '^\s*#|^\s*$' "$CONF" | head -20; }
+}
+
+cmd_config() {
+    have_lightdm || return 2
+    [[ -f "$CONF" ]] && cat "$CONF" || echo "$PROG: no $CONF"
+}
+
+cmd_sessions() {
+    [[ -d "$SESSIONS_DIR" ]] || { echo "$PROG: no sessions dir $SESSIONS_DIR" >&2; return 1; }
+    for f in "$SESSIONS_DIR"/*.desktop; do
+        [[ -f "$f" ]] || continue
+        grep -E '^(Name|Exec|DesktopNames)=' "$f" | tr '\n' ' ' | sed 's/Exec=/exec=/;s/DesktopNames=/desktop=/'
+        echo "  <- $(basename "$f")"
+    done
+}
+
+cmd_greeter() {
+    have_lightdm || return 2
+    local cmd="${1:-}"
+    if [[ -n "$cmd" ]]; then
+        echo "$PROG: editing $CONF — set greeter-session to a .desktop name"
+        echo "hint: sudoedit $CONF  # [Seat:*] greeter-session=<name>"
+    else
+        grep -E 'greeter-session|greeter-setup-script' "$CONF" 2>/dev/null || echo "default greeter"
+    fi
+}
+
+cmd_restart() {
+    have_lightdm || return 2
+    $SUDO "$SYSTEMCTL" restart lightdm && echo "lightdm restarted"
+}
+
+case "${1:-status}" in
+    status)    cmd_status ;;
+    config)    cmd_config ;;
+    sessions)  cmd_sessions ;;
+    greeter)   shift; cmd_greeter "$@" ;;
+    restart)   cmd_restart ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")        cmd_status ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
