@@ -1,6 +1,6 @@
 ---
 name: sigmaos-lightdm-maintenance
-description: Maintain SigmaOS-lightdm (sigmaos): LightDM control — status/config/sessions/greeter/restart.
+description: "Maintain SigmaOS-lightdm (sigmaos): LightDM control — status/config/sessions/greeter/restart."
 ---
 
 # SigmaOS-lightdm Maintenance & Parity Skill
