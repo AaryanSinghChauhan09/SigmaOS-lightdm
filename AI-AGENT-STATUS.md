@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-lightdm
 - **Description:** LightDM control — status/config/sessions/greeter/restart.
-- **Implementation:** Rust crate — 1 source file(s), ~258 LOC
+- **Implementation:** Rust crate — 1 source file(s), ~258 LOC + shell tool(s): `sigmaos-lightdm`
 - **Language:** rust · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
 - **Last commit:** docs: sync AGENTS.md skills and add missing wiki Home.md (2026-12-20)
