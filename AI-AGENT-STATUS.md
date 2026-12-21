@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-lightdm
 - **Description:** LightDM control — status/config/sessions/greeter/restart.
-- **Implementation:** Rust crate — 1 source file(s), ~258 LOC + shell tool(s): `sigmaos-lightdm`
+- **Implementation:** Rust — 2 source file(s), ~338 LOC + 2 shell script(s), ~111 LOC + shell tool(s): `sigmaos-lightdm`
 - **Language:** rust · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
 - **Last commit:** docs: add cargo gate for Rust crate alongside shell tool (2026-12-21)
-- **Working tree:** clean
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
