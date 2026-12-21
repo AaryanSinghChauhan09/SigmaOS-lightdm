@@ -3,7 +3,7 @@ name = "sigmaos-lightdm"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "LightDM control â status/config/sessions/greeter/restart."
+description = "LightDM control — status/config/sessions/greeter/restart."
 [[bin]]
 name = "sigmaos-lightdm"
 path = "src/main.rs"
