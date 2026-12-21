@@ -1,12 +1,12 @@
 # Changelog
 
-All notable changes to `SigmaOS-lightdm` are documented in this file.
-
-The format is based on Keep a Changelog, and this project adheres to
-Semantic Versioning for its component contract.
-
-## [Unreleased]
+## Unreleased
 
 ### Added
 
-- Initial SigmaOS component implementation: LightDM control — status/config/sessions/greeter/restart.
+- replace stub with real LightDM INI parser, autologin-policy validator, atomic editor, and AAA tests (2026-12-19, `cc6513c`)
+- initial lightdm component (2026-12-06, `03a2bed`)
+
+### Changed
+
+- tools-sigmaos.sh: replace stub with working interconnect tool (2026-12-08, `6664211`)
