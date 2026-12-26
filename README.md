@@ -2,7 +2,7 @@
 
 - **Description:** LightDM control — status/config/sessions/greeter/restart.
 - **Kind:** system_tool
-- **Language:** Rust · **Maturity:** Stable
+- **Language:** rust · **Maturity:** Stable
 - **Implementation:** Rust crate — 1 source file(s), ~258 non-empty LOC + shell tool(s): `sigmaos-lightdm`
 - **Tests:** `tests/` present
 - **Provides:** `desktop`
