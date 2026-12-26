@@ -26,9 +26,9 @@ usage() {
     cat <<EOF
 Usage: $PROG <command>
 
-  status          DM state, seats, sessions
-  config          Show lightdm.conf
-  sessions        List .desktop sessions
+  status [--json]  DM state, seats, sessions
+  config           Show lightdm.conf
+  sessions [--json]  List .desktop sessions
   greeter CMD     Show/set greeter command
   restart         Restart lightdm service (sudo)
   -h, --help      Show this help
@@ -42,8 +42,41 @@ have_lightdm() {
         echo "$PROG: lightdm not found on this system" >&2; return 2; }
 }
 
+json_escape() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+# Read lines on stdin, emit a JSON array of strings.
+lines_to_json() {
+    local out="" line
+    while IFS= read -r line; do
+        out="${out:+${out},}\"$(json_escape "$line")\""
+    done
+    printf '[%s]' "$out"
+}
+
 cmd_status() {
     have_lightdm || return 2
+    local json=0
+    for a in "$@"; do [ "$a" = "--json" ] && json=1; done
+    if [ "$json" = 1 ]; then
+        local service enabled seats_json sessions_json config_json="[]"
+        service=$($SYSTEMCTL is-active lightdm 2>/dev/null || echo unknown)
+        enabled=$($SYSTEMCTL is-enabled lightdm 2>/dev/null || echo unknown)
+        if command -v "$DMTOOL" >/dev/null 2>&1; then
+            seats_json=$("$DMTOOL" seat-list 2>/dev/null | lines_to_json)
+            sessions_json=$("$DMTOOL" list-sessions 2>/dev/null | lines_to_json)
+        else
+            seats_json="[]"; sessions_json="[]"
+        fi
+        if [[ -f "$CONF" ]]; then
+            config_json=$(grep -vE '^\s*#|^\s*$' "$CONF" | head -20 | lines_to_json)
+        fi
+        printf '{"service":"%s","enabled":"%s","seats":%s,"sessions":%s,"config":%s}\n' \
+            "$(json_escape "$service")" "$(json_escape "$enabled")" \
+            "$seats_json" "$sessions_json" "$config_json"
+        return 0
+    fi
     echo "Service: $($SYSTEMCTL is-active lightdm 2>/dev/null || echo unknown)"
     echo "Enabled: $($SYSTEMCTL is-enabled lightdm 2>/dev/null || echo unknown)"
     if command -v "$DMTOOL" >/dev/null 2>&1; then
@@ -63,7 +96,21 @@ cmd_config() {
 }
 
 cmd_sessions() {
+    local json=0
+    for a in "$@"; do [ "$a" = "--json" ] && json=1; done
     [[ -d "$SESSIONS_DIR" ]] || { echo "$PROG: no sessions dir $SESSIONS_DIR" >&2; return 1; }
+    if [ "$json" = 1 ]; then
+        local out="" f name="" exec="" desktop=""
+        for f in "$SESSIONS_DIR"/*.desktop; do
+            [[ -f "$f" ]] || continue
+            name=$(grep -m1 '^Name=' "$f" | cut -d= -f2-)
+            exec=$(grep -m1 '^Exec=' "$f" | cut -d= -f2-)
+            desktop=$(grep -m1 '^DesktopNames=' "$f" | cut -d= -f2-)
+            out="${out:+${out},}{\"name\":\"$(json_escape "${name:-$(basename "$f" .desktop)}")\",\"exec\":\"$(json_escape "$exec")\",\"desktop_names\":\"$(json_escape "$desktop")\",\"file\":\"$(json_escape "$(basename "$f")")\"}"
+        done
+        printf '{"sessions":[%s]}\n' "$out"
+        return 0
+    fi
     for f in "$SESSIONS_DIR"/*.desktop; do
         [[ -f "$f" ]] || continue
         grep -E '^(Name|Exec|DesktopNames)=' "$f" | tr '\n' ' ' | sed 's/Exec=/exec=/;s/DesktopNames=/desktop=/'
@@ -88,9 +135,9 @@ cmd_restart() {
 }
 
 case "${1:-status}" in
-    status)    cmd_status ;;
+    status)    shift; cmd_status "$@" ;;
     config)    cmd_config ;;
-    sessions)  cmd_sessions ;;
+    sessions)  shift; cmd_sessions "$@" ;;
     greeter)   shift; cmd_greeter "$@" ;;
     restart)   cmd_restart ;;
     -h|--help|help) usage; exit 0 ;;
